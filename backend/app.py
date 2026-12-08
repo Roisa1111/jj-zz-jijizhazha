@@ -104,12 +104,14 @@ def parse_model_json(content):
 
 def normalize_identification(payload, data):
     payload = payload if isinstance(payload, dict) else {}
+    status = str(payload.get('status', 'identified')).strip().lower()
+    if status == 'not_bird':
+        return {'status': 'not_bird', 'bird': None, 'candidates': [], 'reason': '不是鸟类'}
     by_id = {item['id']: item for item in data}
     raw_bird = payload.get('bird', {})
     raw_bird = raw_bird if isinstance(raw_bird, dict) else {}
     bird_id = raw_bird.get('id')
     matched = by_id.get(bird_id)
-    status = payload.get('status', 'identified') if isinstance(payload, dict) else 'identified'
     bird_name = str(raw_bird.get('name') or raw_bird.get('chinese_name') or (matched['name'] if matched else '')).strip()
     english_name = str(raw_bird.get('english_name') or raw_bird.get('english') or raw_bird.get('latin') or (matched['latin'] if matched else '')).strip()
     if status == 'unknown' or not bird_name:
@@ -205,8 +207,8 @@ def identify():
 {bird_reference(data)}
 
 请返回严格 JSON，不要 Markdown，不要额外文字：
-{{"status":"identified 或 unknown","bird":{{"id":"稳定的英文名或物种标识","name":"鸟类中文名称","english_name":"鸟类英文名称","confidence":0.0,"reason":"基于羽色、体型、嘴、姿态、栖息环境等可见特征的识别依据"}},"reason":"整体判断说明","features":["原图中清楚可见的中文特征短语"],"candidates":[{{"id":"英文名或物种标识","name":"中文名称","english_name":"英文名称","confidence":0.0,"reason":"该候选与图片特征的匹配依据"}}]}}
-要求：可以返回本地资料以外的鸟类；candidates 最多 3 个并按置信度降序；confidence 必须是 0 到 1 的数字；features 最多 4 条，仅写照片中清楚可见、可用引线标注的外观特征，每条不超过 18 字。不推测被遮挡的部位、性别或年龄。如果看不到鸟、图片不是鸟或无法可靠判断鸟种，status 返回 unknown，bird 返回 null，features 返回空数组，candidates 可以为空，不要编造鸟名。'''
+{{"status":"identified、unknown 或 not_bird","bird":{{"id":"稳定的英文名或物种标识","name":"鸟类中文名称","english_name":"鸟类英文名称","confidence":0.0,"reason":"基于羽色、体型、嘴、姿态、栖息环境等可见特征的识别依据"}},"reason":"整体判断说明","features":["原图中清楚可见的中文特征短语"],"candidates":[{{"id":"英文名或物种标识","name":"中文名称","english_name":"英文名称","confidence":0.0,"reason":"该候选与图片特征的匹配依据"}}]}}
+要求：可以返回本地资料以外的鸟类；candidates 最多 3 个并按置信度降序；confidence 必须是 0 到 1 的数字；features 最多 4 条，仅写照片中清楚可见、可用引线标注的外观特征，每条不超过 18 字。不推测被遮挡的部位、性别或年龄。确定图片里没有鸟时，status 返回 not_bird，bird 返回 null，features 和 candidates 返回空数组，reason 只写“不是鸟类”。无法确定画面里是否有鸟，或有鸟但无法可靠判断鸟种时，status 返回 unknown，bird 返回 null，features 返回空数组，candidates 可以为空，不要编造鸟名。'''
     payload = {
         'model': os.getenv('XIUAI_MODEL', '').strip() or DEFAULT_XIUAI_MODEL,
         'input': [{

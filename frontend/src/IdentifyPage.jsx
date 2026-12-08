@@ -201,6 +201,7 @@ export default function IdentifyPage({ active, api, onSelect }) {
   if (!active) return null
 
   const result = analysis?.data
+  const notBird = result?.status === 'not_bird'
   const currentStep = featureImage ? 2 : analysis ? 1 : 0
   const resultStatus = analysis?.pending ? '分析中' : analysis?.error ? '识别失败' : result?.bird && result.status === 'identified' ? '分析完成' : result ? '暂未确认' : '等待照片'
 
@@ -279,11 +280,12 @@ export default function IdentifyPage({ active, api, onSelect }) {
       </section>
 
       <section className="photo-results" aria-labelledby="photo-results-title">
-        <header className="identify-panel-heading">
+        {!notBird && <header className="identify-panel-heading">
           <h2 id="photo-results-title"><Bird size={19} aria-hidden="true" />识别结果</h2>
           <span className={`identify-status${analysis?.pending ? ' is-working' : ''}${analysis?.error ? ' is-error' : ''}`}>{resultStatus}</span>
-        </header>
-        {result ? <IdentificationResult result={result} onSelect={onSelect} /> : <div className="identify-empty">
+        </header>}
+        {notBird ? <div className="identify-empty" role="status"><h2 id="photo-results-title">不是鸟类</h2></div>
+          : result ? <IdentificationResult result={result} onSelect={onSelect} /> : <div className="identify-empty">
           <div className={`identify-observation-icon${analysis?.pending ? ' is-working' : ''}`} aria-hidden="true"><Feather size={31} /></div>
           <div role="status">
             <h3>{analysis?.pending ? '正在识别照片' : analysis?.error ? '识别暂未完成' : '等待导入照片'}</h3>
